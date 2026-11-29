@@ -6,7 +6,7 @@ import { demoCreates, sites } from '../../data/seed.js';
 import { go } from '../../router.js';
 import { Icon, Img, Verdict, useDismiss, useFloating, Select, Modal } from '../../components/ui.js';
 import { createPolicy, catalog, policies } from '../../data/policy.js';
-import { AppStatesList, ApprovalSelect, Legend, NotifyBox } from './Approvals.js';
+import { WizardAppPicker, ApprovalSelect, Legend, NotifyBox } from './Approvals.js';
 import { c } from '../../data/copy.js';
 import { NameFields, nameError, UnsavedModal } from './Dialogs.js';
 import { PolicyCard, PolicyTabs } from './PolicyDrawer.js';
@@ -138,6 +138,8 @@ export function Wizard({ mod, onClose, startStep = 0, container = false }) {
   const [desc, setDesc] = useState(demo ? demo.description : '');
   const [newApps, setNewApps] = useState('Not approved');
   const [states, setStates] = useState(() => ({ ...fresh(), ...(demo ? demo.states : {}) }));
+  const [appExceptions, setAppExceptions] = useState(() => demo ? catalog(mod).filter(a => demo.states[a.id] && demo.states[a.id] !== 'Under review').map(a => a.id) : []);
+  const [remainingApproval, setRemainingApproval] = useState('Under review');
   const [notify, setNotify] = useState(true);
   const [rows, setRows] = useState(demo && startStep > 3 ? [{ groupId: 'front-desk', verdict: mod.key === 'ai' ? 'Block' : 'Track' }] : []);
   const [tried, setTried] = useState(false);
@@ -172,12 +174,12 @@ export function Wizard({ mod, onClose, startStep = 0, container = false }) {
             ${key === 'details' && html`<${NameFields} name=${name} setName=${setName} desc=${desc} setDesc=${setDesc} error=${err} gap=${24} />`}
             ${key === 'apps' && html`<div class="wz-apps">
               <${Legend} mod=${mod} short />
-              <${AppStatesList} mod=${mod} states=${states} onChange=${setStates} mode="pick" />
+              <${WizardAppPicker} mod=${mod} states=${states} onChange=${setStates} exceptions=${appExceptions} onExceptionsChange=${setAppExceptions} remaining=${remainingApproval} onRemainingChange=${setRemainingApproval} />
             </div>`}
             ${key === 'newApps' && html`<${NewAppsRow} mod=${mod} value=${newApps} onChange=${setNewApps} helper />`}
             ${key === 'notify' && html`<${NotifyBox} value=${notify} onChange=${setNotify} />`}
             ${key === 'groups' && html`<${GroupAssign} mod=${mod} rows=${rows} setRows=${setRows} selfId=${null} />`}
-            ${key === 'summary' && html`<div class="wz-sum"><${PolicyCard} mod=${mod} p=${draft} big draft /><${PolicyTabs} mod=${mod} p=${draft} groups=${draftGroups} container=${container} /></div>`}
+            ${key === 'summary' && html`<div class="wz-sum"><${PolicyCard} mod=${mod} p=${draft} big draft /><${PolicyTabs} mod=${mod} p=${draft} groups=${draftGroups} container=${container} groupedApps /></div>`}
           </div>
         </div>
       </div>
