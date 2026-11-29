@@ -282,3 +282,30 @@ button.switch:focus-visible { outline: 2px solid var(--blue-primary500); outline
 .cr-site:last-child { border-bottom: 0; }
 .cr-site:hover { background: var(--table-table_hover); }
 .cr-go { display: inline-flex; align-items: center; gap: 4px; color: var(--text-text_link); font-size: 12px; white-space: nowrap; }
+
+/* Isolated approval-flow experiment: only the creation wizard and its summary. */
+.approval-flow-picker { display:flex; flex-direction:column; gap:12px; }
+.flow-app-select { width:100%; }
+.flow-app-select .select-field { width:100%; min-height:40px; }
+.flow-app-select .sv { display:flex; align-items:center; gap:8px; }
+.flow-select-open { border-color:var(--buttons-btn_primary_default); }
+.flow-picker-menu { z-index:2100; padding:8px; max-height:340px; display:flex; flex-direction:column; gap:8px; }
+.flow-picker-menu .field { flex:none; min-height:32px; height:32px; }
+.flow-picker-options { overflow:auto; min-height:0; scrollbar-width:thin; }
+.flow-picker-option { min-height:32px; padding:6px 8px; display:flex; gap:8px; }
+.flow-picker-option > span:nth-child(2) { flex:1; }
+.flow-exceptions .asl-row { min-height:48px; padding:8px 16px; }
+.flow-remaining-row { border-top:1px solid var(--components-com_dividers); }
+.flow-remaining-row:first-child { border-top:0; }
+.flow-info { display:inline-flex; align-items:center; cursor:help; }
+.flow-info:focus-visible { outline:1px solid var(--text-text_link); outline-offset:3px; }
+.flow-info:focus-visible::after { opacity:1; visibility:visible; }
+.flow-bulk-row { padding:0 16px; }
+.flow-grouped-apps { display:flex; flex-direction:column; gap:16px; }
+.flow-approval-group { display:flex; flex-direction:column; gap:6px; }
+.flow-group-title { display:flex; align-items:center; gap:4px; font-size:12px; line-height:18px; color:var(--text-text_secondary); }
+.flow-group-title .appr { font-size:12px; line-height:18px; }
+.flow-app-tags { display:flex; flex-wrap:wrap; gap:4px; }
+.flow-app-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border:1px solid var(--components-com_dividers); border-radius:4px; background:var(--bg-bg_stage); color:var(--text-text_primary); font-size:12px; line-height:16px; max-width:100%; }
+.flow-app-tag > span:last-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.flow-app-tag img { width:14px; height:14px; }
