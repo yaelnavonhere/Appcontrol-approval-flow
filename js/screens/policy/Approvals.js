@@ -67,6 +67,27 @@ export function toggleAppException(states, exceptions, id, approval) {
     : { states: { ...states, [id]: approval }, exceptions: [...exceptions, id] };
 }
 
+/** Hover/focus preview of the apps covered by the remaining-apps rule. */
+function RemainingAppsInfo({ mod, ids, approval }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useDismiss(open, () => setOpen(false), [ref]);
+  const fl = useFloating(open, ref, { width: 244, gap: 0, cap: 208, minSpace: 208 });
+  return html`<span ref=${ref} class="flow-info" onMouseEnter=${() => setOpen(true)} onMouseLeave=${() => setOpen(false)}>
+    <button type="button" aria-label=${`Show ${ids.length} remaining apps`} aria-expanded=${String(open)}
+      style="display:inline-flex;align-items:center;border:0;padding:0;background:transparent;color:inherit;cursor:help"
+      onFocus=${() => setOpen(true)} onBlur=${e => { if (!e.currentTarget.parentElement.contains(e.relatedTarget)) setOpen(false); }} onClick=${() => setOpen(!open)}>
+      <${Icon} name="status-info-24" size=${14} /></button>
+    ${open && html`<span style=${fl + ';padding-top:8px;display:flex;flex-direction:column'}>
+      <span role="region" aria-label="Remaining apps" style="display:flex;flex-direction:column;background:var(--bg-bg_dropdown);border-radius:4px;box-shadow:var(--shadow-dropdown);padding:16px;min-height:0;position:relative">
+        <span style="position:absolute;top:-5px;left:8px;width:10px;height:10px;transform:rotate(45deg);background:var(--bg-bg_dropdown)"></span>
+        <span style="font-size:10px;line-height:16px;letter-spacing:.5px;text-transform:uppercase;color:var(--text-text_secondary);margin-bottom:8px">${approval} apps</span>
+        <span style="display:flex;flex-direction:column;overflow-y:auto;max-height:128px;gap:8px">${ids.map(id => { const app = appById(mod, id); return html`<span style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:24px;flex-shrink:0"><${Fav} app=${app} /><span>${app.name}</span></span>`; })}</span>
+      </span>
+    </span>`}
+  </span>`;
+}
+
 /** Experimental wizard only: select exceptions, then configure all remaining apps. */
 export function WizardAppPicker({ mod, states, onChange, exceptions, onExceptionsChange, remaining, onRemainingChange }) {
   const [open, setOpen] = useState(false);
@@ -124,7 +145,7 @@ export function WizardAppPicker({ mod, states, onChange, exceptions, onException
       </div>`; })}
       ${rest.length > 0 && (tab === 'all' || remaining === tab) && html`<div class="asl-row flow-remaining-row" role="listitem">
         <span class="asl-name"><${Icon} name="app-16" size=${16} /><span>${exceptions.length ? 'All other apps' : 'All apps'}</span>
-          <span class="flow-info" tabindex="0" data-tip=${`Applies to ${rest.length} apps that are not selected individually. Individual app approvals stay unchanged.`} aria-label=${`Default approval for ${rest.length} remaining apps`}><${Icon} name="status-info-24" size=${14} /></span></span>
+          <${RemainingAppsInfo} mod=${mod} ids=${rest} approval=${remaining} /></span>
         <${ApprovalSelect} value=${remaining} onChange=${setRemaining} compact width=${160} label=${exceptions.length ? 'Approval for all other apps' : 'Approval for all apps'} />
       </div>`}
       ${visible.length === 0 && (rest.length === 0 || (tab !== 'all' && remaining !== tab)) && html`<div class="sum-none">No apps with this approval.</div>`}
