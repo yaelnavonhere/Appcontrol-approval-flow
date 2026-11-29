@@ -53,6 +53,97 @@ export const countStates = (ids, states) => {
   return n;
 };
 
+/** Change only the default set; individually selected apps keep their approvals. */
+export function setRemainingApproval(ids, states, exceptions, approval) {
+  const next = { ...states };
+  ids.filter(id => !exceptions.includes(id)).forEach(id => { next[id] = approval; });
+  return next;
+}
+
+/** Removing an exception returns it to the current default. */
+export function toggleAppException(states, exceptions, id, approval) {
+  return exceptions.includes(id)
+    ? { states: { ...states, [id]: approval }, exceptions: exceptions.filter(x => x !== id) }
+    : { states: { ...states, [id]: approval }, exceptions: [...exceptions, id] };
+}
+
+/** Experimental wizard only: select exceptions, then configure all remaining apps. */
+export function WizardAppPicker({ mod, states, onChange, exceptions, onExceptionsChange, remaining, onRemainingChange }) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [tab, setTab] = useState('all');
+  const [checked, setChecked] = useState([]);
+  const ref = useRef(null);
+  useDismiss(open, () => setOpen(false), [ref]);
+  const ids = catalog(mod).map(a => a.id);
+  const counts = countStates(ids, states);
+  const fl = useFloating(open, ref, { width: ref.current ? ref.current.getBoundingClientRect().width : 520, cap: 340 });
+  const choices = catalog(mod).filter(a => a.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const visible = exceptions.filter(id => tab === 'all' || states[id] === tab);
+  const rest = ids.filter(id => !exceptions.includes(id));
+  const allChecked = visible.length > 0 && visible.every(id => checked.includes(id));
+  const someChecked = visible.some(id => checked.includes(id));
+  const toggle = id => {
+    const next = toggleAppException(states, exceptions, id, remaining);
+    onChange(next.states); onExceptionsChange(next.exceptions);
+    setChecked(checked.filter(x => x !== id));
+  };
+  const bulk = approval => {
+    const next = { ...states };
+    checked.filter(id => exceptions.includes(id)).forEach(id => { next[id] = approval; });
+    onChange(next); setChecked([]);
+  };
+  const setRemaining = approval => {
+    onRemainingChange(approval);
+    onChange(setRemainingApproval(ids, states, exceptions, approval));
+  };
+  return html`<div class="approval-flow-picker">
+    <div class="select flow-app-select" ref=${ref}>
+      <button type="button" class=${'select-field' + (open ? ' flow-select-open' : '')} aria-label="Select apps" aria-haspopup="listbox" aria-expanded=${String(open)} onClick=${() => { setOpen(!open); setQ(''); }}>
+        <span class="sv"><${Icon} name="app-16" size=${16} />Select apps</span><${Icon} name="chevron-down-16" /></button>
+      ${open && html`<div class="select-menu flow-picker-menu" role="listbox" aria-label="Select individual apps" aria-multiselectable="true" style=${fl}>
+        <label class="field"><${Icon} name="search-16" /><input type="search" aria-label="Search app" placeholder="Search app" value=${q} onInput=${e => setQ(e.target.value)} /></label>
+        <div class="flow-picker-options">${choices.length === 0 ? html`<div class="sum-none">No apps match your search.</div>` : choices.map(app => html`<button type="button" role="option" aria-label=${app.name} aria-selected=${String(exceptions.includes(app.id))}
+          class=${'select-opt flow-picker-option' + (exceptions.includes(app.id) ? ' is-cur' : '')} onClick=${() => toggle(app.id)}>
+          <${Fav} app=${app} /><span>${app.name}</span>${exceptions.includes(app.id) && html`<${Icon} name="checkmark-24" size=${16} color="var(--text-text_link)" />`}</button>`)}</div>
+      </div>`}
+    </div>
+    <${StateTags} counts=${counts} active=${tab} onChange=${setTab} />
+    ${exceptions.length > 0 && html`<div class="asl-all flow-bulk-row">
+      <label class="asl-cb" onClick=${() => setChecked(allChecked ? checked.filter(id => !visible.includes(id)) : [...new Set([...checked, ...visible])])}>
+        <${Checkbox} on=${allChecked} mixed=${!allChecked && someChecked} label="Select all individual apps" />Select all (${visible.length})</label>
+      ${checked.length > 0 && html`<${BulkButton} onPick=${bulk} />`}
+    </div>`}
+    <div class="asl-rows flow-exceptions" role="list" aria-label="Individual app approvals">
+      ${visible.map(id => { const app = appById(mod, id); return html`<div class="asl-row" role="listitem">
+        <span onClick=${() => setChecked(checked.includes(id) ? checked.filter(x => x !== id) : [...checked, id])}><${Checkbox} on=${checked.includes(id)} label=${`Select ${app.name}`} /></span>
+        <span class="asl-name"><${Fav} app=${app} /><span>${app.name}</span></span>
+        <${ApprovalSelect} value=${states[id]} onChange=${v => onChange({ ...states, [id]: v })} compact width=${160} label=${`Approval for ${app.name}`} />
+      </div>`; })}
+      ${rest.length > 0 && (tab === 'all' || remaining === tab) && html`<div class="asl-row flow-remaining-row" role="listitem">
+        <span class="asl-name"><${Icon} name="app-16" size=${16} /><span>${exceptions.length ? 'All other apps' : 'All apps'}</span>
+          <span class="flow-info" tabindex="0" data-tip=${`Applies to ${rest.length} apps that are not selected individually. Individual app approvals stay unchanged.`} aria-label=${`Default approval for ${rest.length} remaining apps`}><${Icon} name="status-info-24" size=${14} /></span></span>
+        <${ApprovalSelect} value=${remaining} onChange=${setRemaining} compact width=${160} label=${exceptions.length ? 'Approval for all other apps' : 'Approval for all apps'} />
+      </div>`}
+      ${visible.length === 0 && (rest.length === 0 || (tab !== 'all' && remaining !== tab)) && html`<div class="sum-none">No apps with this approval.</div>`}
+    </div>
+  </div>`;
+}
+
+/** Experimental wizard summary only: grouped tags, rather than repeated values. */
+export function GroupedAppStates({ mod, states }) {
+  const [q, setQ] = useState('');
+  const apps = catalog(mod).filter(app => app.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const groups = ['Approved', 'Not approved', 'Under review'].map(approval => ({ approval, apps: apps.filter(app => states[app.id] === approval) })).filter(g => g.apps.length);
+  return html`<div class="flow-grouped-apps">
+    <label class="field asl-search"><${Icon} name="search-16" /><input type="search" placeholder="Search apps" aria-label="Search summary apps" value=${q} onInput=${e => setQ(e.target.value)} /></label>
+    ${groups.length ? groups.map(g => html`<section class="flow-approval-group" aria-label=${`${g.approval} (${g.apps.length})`}>
+      <div class="flow-group-title"><${ApprovalDot} v=${g.approval} small /><span>(${g.apps.length})</span></div>
+      <div class="flow-app-tags">${g.apps.map(app => html`<span class="flow-app-tag" title=${app.name}><${Fav} app=${app} /><span>${app.name}</span></span>`)}</div>
+    </section>`) : html`<div class="sum-none">No apps match your search.</div>`}
+  </div>`;
+}
+
 /** One list of every catalog app with its approval.
  *  mode 'view' (drawer, Summary): dot + text, "Show more" after `page` rows.
  *  mode 'pick' (wizard step 2): checkbox + approval select per row, Select all, bulk "Set approval".
