@@ -87,6 +87,8 @@ export function WizardAppPicker({ mod, states, onChange, exceptions, onException
     const next = toggleAppException(states, exceptions, id, remaining);
     onChange(next.states); onExceptionsChange(next.exceptions);
     setChecked(checked.filter(x => x !== id));
+    setOpen(false);
+    setQ('');
   };
   const bulk = approval => {
     const next = { ...states };
@@ -101,7 +103,7 @@ export function WizardAppPicker({ mod, states, onChange, exceptions, onException
     <div class="select flow-app-select" ref=${ref}>
       <button type="button" class=${'select-field' + (open ? ' flow-select-open' : '')} aria-label="Select apps" aria-haspopup="listbox" aria-expanded=${String(open)} onClick=${() => { setOpen(!open); setQ(''); }}>
         <span class="sv"><${Icon} name="app-16" size=${16} />Select apps</span><${Icon} name="chevron-down-16" /></button>
-      ${open && html`<div class="select-menu flow-picker-menu" role="listbox" aria-label="Select individual apps" aria-multiselectable="true" style=${fl}>
+      ${open && html`<div class="select-menu flow-picker-menu" role="listbox" aria-label="Select individual apps" aria-multiselectable="false" style=${fl}>
         <label class="field"><${Icon} name="search-16" /><input type="search" aria-label="Search app" placeholder="Search app" value=${q} onInput=${e => setQ(e.target.value)} /></label>
         <div class="flow-picker-options">${choices.length === 0 ? html`<div class="sum-none">No apps match your search.</div>` : choices.map(app => html`<button type="button" role="option" aria-label=${app.name} aria-selected=${String(exceptions.includes(app.id))}
           class=${'select-opt flow-picker-option' + (exceptions.includes(app.id) ? ' is-cur' : '')} onClick=${() => toggle(app.id)}>
